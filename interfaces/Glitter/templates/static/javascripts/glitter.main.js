@@ -22,7 +22,9 @@ function ViewModel() {
     self.extraQueueColumns = ko.observableArray([]).extend({ persist: 'extraColumns' });
     self.extraHistoryColumns = ko.observableArray([]).extend({ persist: 'extraHistoryColumns' });
     self.showActiveConnections = ko.observable(false).extend({ persist: 'showActiveConnections' });
+    self.speedInBits = ko.observable(false).extend({ persist: 'speedInBits' });
     self.speedMetrics = { '': "B/s", K: "KB/s", M: "MB/s", G: "GB/s" };
+    self.speedMetricsBits = { '': "bps", K: "Kbps", M: "Mbps", G: "Gbps" };
 
     // Set information varibales
     self.title = ko.observable();
@@ -80,7 +82,7 @@ function ViewModel() {
         // Set?
         if (!self.bandwithLimit()) return;
 
-        // The text
+        // The text (unit prefix: K, M, G, or empty)
         var bandwithLimitText = self.bandwithLimit().replace(/[^a-zA-Z]+/g, '');
 
         // Only the number
@@ -95,13 +97,39 @@ function ViewModel() {
             speedLimitNumber = Math.round(speedLimitNumberFull * 1024);
         }
 
+        // Convert to bits if enabled
+        var metrics = self.speedInBits() ? self.speedMetricsBits : self.speedMetrics;
+        if (self.speedInBits()) {
+            speedLimitNumber = speedLimitNumber * 8;
+            // Handle unit overflow
+            while (speedLimitNumber >= 1024 && bandwithLimitText !== 'G') {
+                speedLimitNumber = speedLimitNumber / 1024;
+                bandwithLimitText = bandwithLimitText === '' ? 'K' : (bandwithLimitText === 'K' ? 'M' : 'G');
+            }
+            speedLimitNumber = Math.round(speedLimitNumber * 10) / 10;
+        }
+
         // Show text
-        return self.speedLimit() + '% (' + speedLimitNumber + ' ' + self.speedMetrics[bandwithLimitText] + ')';
+        return self.speedLimit() + '% (' + speedLimitNumber + ' ' + metrics[bandwithLimitText] + ')';
     });
 
     // Dynamic speed text function
     self.speedText = ko.pureComputed(function() {
-        return self.speed() + ' ' + (self.speedMetrics[self.speedMetric()] ? self.speedMetrics[self.speedMetric()] : "B/s");
+        var speed = self.speed();
+        var metric = self.speedMetric();
+        var metrics = self.speedInBits() ? self.speedMetricsBits : self.speedMetrics;
+
+        if (self.speedInBits()) {
+            speed = speed * 8;
+            // Handle unit overflow (e.g., 128 KB/s * 8 = 1024 Kbps = 1 Mbps)
+            while (speed >= 1024 && metric !== 'G') {
+                speed = speed / 1024;
+                metric = metric === '' ? 'K' : (metric === 'K' ? 'M' : 'G');
+            }
+            speed = Math.round(speed * 10) / 10;
+        }
+
+        return speed + ' ' + (metrics[metric] || (self.speedInBits() ? "bps" : "B/s"));
     });
 
     // Dynamic icon
@@ -1037,7 +1065,8 @@ function ViewModel() {
         'displayTabbed',
         'confirmDeleteQueue',
         'confirmDeleteHistory',
-        'keyboardShortcuts'
+        'keyboardShortcuts',
+        'speedInBits'
     ]
 
     // Save the rest in config if global-settings

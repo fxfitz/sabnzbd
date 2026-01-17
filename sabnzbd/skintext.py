@@ -885,6 +885,7 @@ SKIN_TEXT = {
     "Glitter-confirmDeleteHistory": TT("Confirm History Deletions"),
     "Glitter-keyboardShortcuts": TT("Keyboard shortcuts"),
     "Glitter-keyboardShortcuts-arrows": TT("Shift+Arrow key: Browse Queue and History pages"),
+    "Glitter-speedInBits": TT("Display speed in bits (Mbps)"),
     "Glitter-pausePrompt": TT("How long or untill when do you want to pause? (in English!)"),
     "Glitter-pausePromptFail": TT("Sorry, we could not interpret that. Try again."),
     "Glitter-pauseFor": TT("Pause for..."),
